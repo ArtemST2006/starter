@@ -6,7 +6,7 @@ info:
   description: |
     REST API практикума на Next.js App Router (route handlers).
 
-    **Реализация:** Next.js 14, TypeScript, zod, JSON-хранилище (`data/db.json`).
+    **Реализация:** Next.js 14, TypeScript, zod, PostgreSQL.
     **Базовый URL (dev):** `http://localhost:3000`
 
     ## SSE (вне OpenAPI)
@@ -128,6 +128,34 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+    put:
+      tags: [posts]
+      summary: Обновить пост
+      operationId: updatePost
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewPost'
+            example:
+              title: Обновлённый заголовок
+              body: Обновлённый текст
+              author: Аня
+      responses:
+        '200':
+          description: Пост обновлён
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
     delete:
       tags: [posts]
       summary: Удалить пост
@@ -148,22 +176,21 @@ components:
       name: id
       in: path
       required: true
-      description: Целочисленный идентификатор поста
+      description: UUID поста
       schema:
-        type: integer
-        format: int32
-        minimum: 1
-        example: 1
+        type: string
+        format: uuid
+        example: 550e8400-e29b-41d4-a716-446655440000
 
   responses:
     BadRequest:
-      description: Неверный запрос (невалидный id или пустые поля)
+      description: Неверный UUID или невалидные поля поста
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
           example:
-            error: 'title, body and author are required'
+            error: title is required
 
     NotFound:
       description: Ресурс не найден
@@ -189,9 +216,9 @@ components:
       required: [id, title, body, author, created_at]
       properties:
         id:
-          type: integer
-          format: int32
-          example: 1
+          type: string
+          format: uuid
+          example: 550e8400-e29b-41d4-a716-446655440000
         title:
           type: string
           maxLength: 200

@@ -37,6 +37,31 @@ body {
   box-shadow: 0 1px 3px rgb(0 0 0 / 8%);
 }
 
+.post-page {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.post-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.post-edit-form h2 {
+  margin-top: 0;
+}
+
+.post-edit-form label {
+  display: block;
+  margin: 12px 0 6px;
+  font-weight: 600;
+}
+
+.post-edit-form input,
+.post-edit-form textarea {
+  margin-bottom: 12px;
+}
+
 input,
 textarea,
 button {
@@ -80,6 +105,13 @@ button:disabled {
 .error {
   color: #b91c1c;
   background: #fee2e2;
+  padding: 8px 12px;
+  border-radius: 6px;
+}
+
+.success {
+  color: #166534;
+  background: #dcfce7;
   padding: 8px 12px;
   border-radius: 6px;
 }
