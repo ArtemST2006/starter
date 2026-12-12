@@ -6,12 +6,38 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: blog
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d blog"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - name: API acceptance tests
+        env:
+          DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/blog
+        run: |
+          ./node_modules/.bin/next start --hostname 127.0.0.1 > next.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          base_url=http://127.0.0.1:3000
+          if ! curl -fsS --retry 20 --retry-connrefused --retry-delay 1 "$base_url/api/health" \
+            || ! bash scripts/acceptance.sh "$base_url"; then
+            cat next.log
+            exit 1
+          fi

@@ -35,12 +35,24 @@ check "list 200" 200 "$(code "$BASE/api/posts")"
 if [[ -n "$id" && "$id" != "$create" ]]; then
   check "get 200" 200 "$(code "$BASE/api/posts/$id")"
 
-  updated=$(curl -sS -X PUT "$BASE/api/posts/$id" -H 'Content-Type: application/json' \
-    -d '{"title":"Updated","body":"updated body","author":"QA"}')
-  if [[ "$updated" == *'"title":"Updated"'* ]]; then
-    echo "  ✓ update returns updated post"; pass=$((pass + 1))
+  changes='{"title":"Updated","body":"updated body","author":"Updated author"}'
+  update_result=$(curl -sS -w '\n%{http_code}' -X PUT "$BASE/api/posts/$id" \
+    -H 'Content-Type: application/json' -d "$changes")
+  check "update 200" 200 "${update_result##*$'\n'}"
+
+  if saved=$(curl -fsS "$BASE/api/posts/$id") && node -e '
+    const [id, expectedJson, ...responses] = process.argv.slice(1);
+    const expected = JSON.parse(expectedJson);
+    for (const response of responses) {
+      const post = JSON.parse(response);
+      if (post.id !== id || Object.keys(expected).some(key => post[key] !== expected[key])) {
+        process.exit(1);
+      }
+    }
+  ' "$id" "$changes" "${update_result%$'\n'*}" "$saved"; then
+    echo "  ✓ update returns and saves all fields"; pass=$((pass + 1))
   else
-    echo "  ✗ update returns updated post"; fail=$((fail + 1))
+    echo "  ✗ update returns and saves all fields"; fail=$((fail + 1))
   fi
 
   check "empty update 400" 400 "$(code -X PUT "$BASE/api/posts/$id" -H 'Content-Type: application/json' -d '{}')"

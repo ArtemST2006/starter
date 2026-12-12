@@ -1,29 +1,31 @@
-# Готовый проект (Next.js)
+# Блог и чат на Next.js
 
-## Запуск
+## Локальный запуск
+
+Нужны Node.js 20 и Docker с Compose.
 
 ```bash
-npm i
-npm run dev        # http://localhost:3000
+cp .env.example .env.local
+docker compose up -d --wait db
+npm ci
+npm run dev
 ```
 
-Проверка: `curl localhost:3000/api/posts` → `[]`; создать пост на главной; чат в двух вкладках.
+Откройте [http://localhost:3000](http://localhost:3000). Посты и сообщения хранятся в PostgreSQL. Приложение берёт адрес базы из `DATABASE_URL` в `.env.local`.
 
-## Что реализовано
+## API
 
-- App Router: `/`, `/posts/[id]`, `/chat`.
-- Server Components читают данные напрямую (`lib/store`).
-- Route handlers: `GET/POST /api/posts`, `GET/DELETE /api/posts/[id]`, `GET/POST /api/chat`, SSE `/api/chat/stream`.
-- Валидация zod, коды 200/201/204/400/404.
-- Чат: SSE + `EventSource`, история из файла.
+- `GET /api/health` проверяет доступность БД.
+- `GET /api/posts` показывает список, `POST /api/posts` создаёт пост.
+- `GET /api/posts/[id]` читает пост, `PUT /api/posts/[id]` обновляет заголовок, текст и автора, `DELETE /api/posts/[id]` удаляет пост. Для изменения можно использовать форму на странице поста.
+- `GET /api/chat` возвращает до 50 последних сообщений, `POST /api/chat` сохраняет сообщение. Открытые вкладки получают новые сообщения через `/api/chat/stream`.
 
 ## Проверки
 
 ```bash
 npm run typecheck
+npm test
 npm run build
 ```
 
-## Ограничения
-
-JSON-хранилище (`data/db.json`), один инстанс SSE, без авторизации.
+При запущенном приложении выполните `bash scripts/acceptance.sh`. Удалённый адрес можно передать первым аргументом. В GitHub Actions приёмка запускается с отдельной базой после сборки.
