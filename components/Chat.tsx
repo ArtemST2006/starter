@@ -10,9 +10,18 @@ export function Chat() {
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const messageIds = useRef(new Set<string>());
 
   useEffect(() => {
+    let disposed = false;
     const source = new EventSource('/api/chat/stream');
+
+    function addMessage(message: Message) {
+      if (messageIds.current.has(message.id)) return;
+      messageIds.current.add(message.id);
+      setMessages((current) => [...current, message]);
+    }
+
     source.onopen = () => setStatus('online');
     source.onerror = () => setStatus('offline');
     source.onmessage = (event) => {
@@ -20,10 +29,33 @@ export function Chat() {
         | { type: 'ready' }
         | { type: 'message' } & Message;
       if (data.type === 'message') {
-        setMessages((prev) => [...prev, data as Message]);
+        addMessage(data as Message);
       }
     };
-    return () => source.close();
+
+    fetch('/api/chat')
+      .then((response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response.json() as Promise<Message[]>;
+      })
+      .then((history) => {
+        if (disposed) return;
+
+        for (const message of history) messageIds.current.add(message.id);
+        setMessages((current) => {
+          const byId = new Map(history.map((message) => [message.id, message]));
+          for (const message of current) byId.set(message.id, message);
+          return [...byId.values()];
+        });
+      })
+      .catch(() => {
+        if (!disposed) setError('Не удалось загрузить историю чата.');
+      });
+
+    return () => {
+      disposed = true;
+      source.close();
+    };
   }, []);
 
   useEffect(() => {
@@ -45,6 +77,7 @@ export function Chat() {
       setError(data.error ?? `HTTP ${res.status}`);
       return;
     }
+    setError(null);
     setText('');
   }
 

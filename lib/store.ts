@@ -37,6 +37,21 @@ export async function createPost(input: {
   return rows[0] as Post;
 }
 
+export async function updatePost(
+  id: string,
+  input: { title: string; body: string; author: string }
+): Promise<Post | undefined> {
+  await ensureDb();
+  const { rows } = await pool.query(
+    `UPDATE posts
+     SET title = $2, body = $3, author = $4
+     WHERE id = $1
+     RETURNING ${POST_COLUMNS}`,
+    [id, input.title, input.body, input.author]
+  );
+  return rows[0] as Post | undefined;
+}
+
 export async function deletePost(id: string): Promise<boolean> {
   await ensureDb();
   const { rowCount } = await pool.query('DELETE FROM posts WHERE id = $1', [id]);
